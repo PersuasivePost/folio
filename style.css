@@ -645,18 +645,31 @@ aside,
 }
 .review-choice .review-link,
 .reviewbar .review-link {
-  display: inline-block;
-  padding: 0.8rem 1.6rem;
-  border-radius: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.6rem;
   background: var(--accent);
   color: var(--on);
-  font-weight: 700;
-  text-align: center;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.review-link::after {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.review-link:hover {
+  filter: brightness(1.12);
 }
 .review-choice .review-link {
-  width: 100%;
-  font-size: 1.15rem;
-  margin: 0.75rem 0;
+  margin: 0.25rem 0;
 }
 .review-choice .review-link + p {
   font-size: 0.95rem;
