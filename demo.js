@@ -59,7 +59,7 @@ try {
       calls.push(req.url());
   });
   const popup = p.waitForEvent("popup");
-  await p.getByRole("link", { name: /Open interactive demo/ }).click();
+  await p.getByRole("link", { name: "for reviewers", exact: true }).click();
   const review = await popup;
   review.setDefaultTimeout(6000);
   await review.getByRole("button", { name: "All 9" }).waitFor();
@@ -72,11 +72,22 @@ try {
   await review.getByRole("button", { name: "All 8" }).waitFor();
   await review.getByText("Reset demo").click();
   await review.getByRole("button", { name: "All 9" }).waitFor();
-  await review.route("**/standalone/", (route) =>
+  await review.route("**/standalone/*", (route) =>
     route.fulfill({ path: "docs/index.html", contentType: "text/html" }),
   );
   await review.goto(new URL("/standalone/", p.url()).href);
+  const entry = review.getByRole("link", {
+    name: "for reviewers",
+    exact: true,
+  });
+  await entry.waitFor();
+  assert.equal(await review.locator("article").count(), 0);
+  await review.screenshot({ path: "welcome.png" });
+  await entry.click();
   await review.getByRole("button", { name: "All 9" }).waitFor();
+  await review.getByText("Back to Folio").click();
+  await entry.waitFor();
+  assert.equal(await review.locator("article").count(), 0);
   await review.close();
   assert.deepEqual(calls, []);
   await p.reload();

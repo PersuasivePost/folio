@@ -1,8 +1,8 @@
 # Folio · a personal learning library
 
-**[for reviewers — Open the interactive demo](https://folio-reviewers.skillfulcivet64.chatgpt.site)** · Nine resources · No sign-in
+**[Open Folio](https://folio-reviewers.skillfulcivet64.chatgpt.site)** · Nine resources · No sign-in
 
-Try searching for React, marking a resource Finished and changing the weekly goal. **Reset demo** restores the original nine links. The demo uses the same React components and validation as Folio. All changes stay in tab memory, with no requests to the personal library API. To test authentication and MongoDB persistence, run the full application below.
+Select **for reviewers** on the welcome page to start the demo. Try searching for React, marking a resource Finished and changing the weekly goal. **Reset demo** restores the original nine links. The demo uses the same React components and validation as Folio. All changes stay in tab memory, with no requests to the personal library API. To test authentication and MongoDB persistence, run the full application below.
 
 Turn open tabs into a weekly reading plan. Save an article, video or repository, add a note about why it matters and move it from Queue to Reading to Finished.
 
@@ -103,6 +103,6 @@ These four activities used local extension features.
 
 ## Reviewer mode
 
-The **for reviewers** banner opens `/?review` in a new tab. reviewer.js uses test/resources.js to initialize a fresh library. client.js routes reviewer requests to memory and skips saved preferences. Personal accounts still start empty. Playwright checks that deleting and resetting a reviewer item makes no API calls and leaves the signed-in library unchanged.
+The public site opens on a welcome page. Only the **for reviewers** link loads examples. Back to Folio returns to the welcome page. In the MERN app the **for reviewers** link opens `/?review` in a new tab. reviewer.js uses test/resources.js to initialize a fresh library. client.js routes reviewer requests to memory and skips saved preferences. Personal accounts still start empty. Playwright checks that deleting and resetting a reviewer item makes no API calls and leaves the signed-in library unchanged.
 
 Run `npm run review` to rebuild the app and regenerate docs/index.html for standalone static hosting. Publish the updated standalone file separately after future UI changes.

@@ -3,8 +3,7 @@ import { samples } from "./test/resources.js";
 
 // Every page load gets a private copy. No cookies, storage or server writes.
 export const standalone = document.documentElement.hasAttribute("data-review");
-export const reviewing =
-  standalone || new URLSearchParams(location.search).has("review");
+export const reviewing = new URLSearchParams(location.search).has("review");
 let sequence = 0;
 let items = [];
 const reader = { name: "Reviewer", goal: 5 };

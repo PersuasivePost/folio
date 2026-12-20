@@ -452,54 +452,72 @@ function Welcome({ setUser, openSettings }) {
           </p>
           <Cover topic="Design" />
         </section>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            auth(
-              register ? "register" : "login",
-              Object.fromEntries(new FormData(e.target)),
-            );
-          }}
-        >
-          <h2>{register ? "Create account" : "Sign in"}</h2>
-          <label>
-            Username
-            <input
-              required
-              name="name"
-              autoComplete="username"
-              title="3–32 letters, numbers, hyphens or underscores"
-            />
-          </label>
-          <label>
-            Password
-            <input
-              required
-              name="password"
-              type="password"
-              minLength={10}
-              maxLength={128}
-              autoComplete={register ? "new-password" : "current-password"}
-            />
-          </label>
-          <span>
-            Use 3–32 letters, numbers, underscores or hyphens for your username
-            and at least 10 characters for your password.
-          </span>
-          {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>
-            {register ? "Register" : "Sign in"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              set(!register);
-              report("");
+        {standalone ? (
+          <section className="review-choice">
+            <small>INTERACTIVE DEMO</small>
+            <h2>Explore Folio</h2>
+            <p>
+              Try nine saved articles and videos. Edit a note, mark a link
+              finished or set a weekly goal.
+            </p>
+            <a className="review-link" href="?review">
+              for reviewers
+            </a>
+            <p>No sign-in needed. Your changes disappear when you refresh.</p>
+            <a href="https://github.com/PersuasivePost/folio#run-locally">
+              Set up the full MERN app ↗
+            </a>
+          </section>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              auth(
+                register ? "register" : "login",
+                Object.fromEntries(new FormData(e.target)),
+              );
             }}
           >
-            {register ? "Back to sign in" : "Create account"}
-          </button>
-        </form>
+            <h2>{register ? "Create account" : "Sign in"}</h2>
+            <label>
+              Username
+              <input
+                required
+                name="name"
+                autoComplete="username"
+                title="3–32 letters, numbers, hyphens or underscores"
+              />
+            </label>
+            <label>
+              Password
+              <input
+                required
+                name="password"
+                type="password"
+                minLength={10}
+                maxLength={128}
+                autoComplete={register ? "new-password" : "current-password"}
+              />
+            </label>
+            <span>
+              Use 3–32 letters, numbers, underscores or hyphens for your
+              username and at least 10 characters for your password.
+            </span>
+            {error && <p role="alert">{error}</p>}
+            <button className="primary" disabled={busy}>
+              {register ? "Register" : "Sign in"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                set(!register);
+                report("");
+              }}
+            >
+              {register ? "Back to sign in" : "Create account"}
+            </button>
+          </form>
+        )}
       </div>
     </>
   );
@@ -517,6 +535,10 @@ function App() {
     document.documentElement.dataset.motion = motion;
   }, [theme, size, motion]);
   useEffect(() => {
+    if (standalone && !reviewing) {
+      setUser(null);
+      return;
+    }
     api("me")
       .then(setUser)
       .catch(() => setUser(null));
@@ -538,16 +560,22 @@ function App() {
           <strong>Reviewer demo</strong>
           <span>Changes stay in this tab until you refresh.</span>
           <button onClick={() => location.reload()}>Reset demo</button>
-          {!standalone && <a href="/">Back to Folio</a>}
+          <a href={location.pathname}>Back to Folio</a>
         </aside>
       ) : (
-        <aside className="reviewbar">
-          <strong>for reviewers</strong>
-          <a href="?review" target="_blank" rel="noopener">
-            Open interactive demo ↗
-          </a>
-          <span>9 links · No sign-in needed</span>
-        </aside>
+        !standalone && (
+          <aside className="reviewbar">
+            <a
+              className="review-link"
+              href="?review"
+              target="_blank"
+              rel="noopener"
+            >
+              for reviewers
+            </a>
+            <span>Open a separate demo with 9 links · No sign-in needed</span>
+          </aside>
+        )
       )}
       {user === undefined ? (
         <p>Loading…</p>
