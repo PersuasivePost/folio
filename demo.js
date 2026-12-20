@@ -35,13 +35,31 @@ try {
     await p.evaluate(() => document.documentElement.scrollWidth),
     375,
   );
-  await click("Reading 3");
+  for (const status of ["Queue", "Finished", "Reading"]) {
+    await click(status + " 3");
+    assert.equal(await p.locator("article").count(), 3);
+    assert.equal(await p.locator('article a[href*="youtube.com"]').count(), 1);
+    assert.deepEqual(
+      await p
+        .locator("article select")
+        .evaluateAll((nodes) => nodes.map((n) => n.value)),
+      Array(3).fill(status),
+    );
+  }
   assert.equal(await p.locator("article").count(), 3);
   await p.screenshot({ path: "mobile.png", fullPage: true });
   await click("All 9");
   await p.getByRole("searchbox").fill("thinking");
   assert.equal(await p.locator("article").count(), 1);
   await click("Edit Thinking in React");
+  await p.getByLabel("Title", { exact: true }).fill("Unsaved");
+  await p.keyboard.press("Escape");
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  await click("Edit Thinking in React");
+  assert.equal(
+    await p.getByLabel("Title", { exact: true }).inputValue(),
+    "Thinking in React",
+  );
   await p.getByLabel("Title", { exact: true }).fill("Updated");
   await click("Save");
   p.on("dialog", (d) => d.accept());

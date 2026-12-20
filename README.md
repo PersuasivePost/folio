@@ -4,7 +4,7 @@ Folio helps readers keep useful articles out of crowded browser tabs. Save a tit
 
 ![Folio library with six articles and three videos](library.png)
 
-[View the mobile Reading tab](mobile.png)
+[Watch or download the 40-second captioned walkthrough](Folio-Demo.mp4) · [View the mobile Reading tab](mobile.png)
 
 ## Run locally
 
@@ -46,14 +46,16 @@ api.js trims title and topic (120 and 32 characters maximum), checks status and 
 
 During testing, an inherited request.filter method caused POST to take the update branch. The route parameter middleware now stores an explicit linkSelector. The concurrent insert test verifies one creation and one conflict.
 
+### What the checks prove
+
+The integration suite checks invalid and oversized requests, duplicate submissions, conflicting edits, missing records, and repeat imports. A failed edit must leave both documents unchanged. Browser checks cover every tab after a reload, search, cancelling an edit with Escape, saving a change and deleting it. The walkthrough uses screenshots from an isolated database. It contains only public examples.
+
 ## Scope
 
 This is a local single-user app without authentication. Keep it on loopback. All records load at once, so large collections would need server-side filtering and pagination. Concurrent edits use last-write-wins. Refresh to see changes from another tab.
 
 ## AI development experience
 
-Codex assisted with implementation, API debugging and automated checks. Code0 has not been used yet. The following are proposed activities for the [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0). Replace these notes with actual suggestions, independent checks and outcomes after performing each activity.
+Codex helped develop the React interface and Express API, diagnose the inherited request.filter conflict, and write the database and browser checks. The fix uses a dedicated linkSelector only on routes with an ID. The regression checks exercise both creation and editing.
 
-1. Review URL validation in api.js. Add tests for embedded credentials and confirm rejected requests leave the collection unchanged.
-2. Review edit conflicts. Test updating a second record to an existing URL and verify both original records survive the 409.
-3. Review keyboard navigation in main.jsx. Check focus after Escape and after a successful save, then verify any fixes in Chromium.
+The assessment also requires three to five activities using [Code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0). That requirement remains open. No completed activity is attributed to Code0.

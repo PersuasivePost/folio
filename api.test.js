@@ -21,6 +21,9 @@ test("library API", async (t) => {
       { url: "javascript:alert(1)" },
       { status: "Done" },
       { url: 42 },
+      { url: "https://demo:fake@example.org/" },
+      { url: "https://example.org/" + "x".repeat(2048) },
+      { title: "x".repeat(121) },
     ]) {
       await api
         .post(path)
@@ -29,6 +32,15 @@ test("library API", async (t) => {
     }
     await api.post(path).type("json").send("{").expect(400);
     await api.delete(path + "/bad").expect(400);
+    assert.equal(await f.db.collection("links").countDocuments(), 0);
+  });
+  await t.test("payload limit and unknown endpoints return JSON", async () => {
+    await api
+      .post(path)
+      .send({ ...link, title: "x".repeat(17000) })
+      .expect(413)
+      .expect("Content-Type", /json/);
+    await api.get("/api/unknown").expect(404, { error: "Unknown endpoint." });
     assert.equal(await f.db.collection("links").countDocuments(), 0);
   });
   await t.test("canonical duplicates race safely", async () => {
@@ -72,4 +84,20 @@ test("seeding preserves edits and skips existing URLs", async (t) => {
   const item = await links.findOne(filter);
   assert.equal(item.title, "My edit");
   assert.equal(item.status, "Queue");
+});
+
+test("conflicting edits leave both documents unchanged", async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  const api = request(f.app);
+  const path = "/api/links";
+  const a = await api.post(path).send(samples[0]).expect(201);
+  const b = await api.post(path).send(samples[1]).expect(201);
+  const before = await api.get(path).expect(200);
+  await api
+    .put(path + "/" + b.body._id)
+    .send({ ...samples[1], url: a.body.url, title: "Discard this edit" })
+    .expect(409);
+  const after = await api.get(path).expect(200);
+  assert.deepEqual(after.body, before.body);
 });
