@@ -2,7 +2,9 @@
 
 Folio helps readers keep useful articles out of crowded browser tabs. Save a title, URL and topic, move each link from Queue to Reading to Finished, and search across titles, addresses and topics. Open an article in a new tab, edit its details or confirm deletion.
 
-![Folio library with six sample articles](library.png)
+![Folio library with six articles and three videos](library.png)
+
+[View the mobile Reading tab](mobile.png)
 
 ## Run locally
 
@@ -11,10 +13,11 @@ Use Node.js 24, npm and a running MongoDB 8 server. From the repository root run
 ```sh
 npm ci
 npm run build
+npm run seed
 npm start
 ```
 
-Open http://127.0.0.1:3000. The library starts empty. Rebuild after frontend changes and restart after backend changes. The default connection is `mongodb://127.0.0.1:27017/folio`. To use Atlas, export MONGODB_URI with a database name and allow your IP in Atlas. Keep credentials out of Git. PORT overrides 3000.
+Open http://127.0.0.1:3000. The optional `npm run seed` command adds six articles and three videos, with one video and two articles in each tab. It skips existing URLs and preserves their titles and progress. Skip this command for an empty new library. Rebuild after frontend changes and restart after backend changes. The default connection is `mongodb://127.0.0.1:27017/folio`. To use Atlas, export MONGODB_URI with a database name and allow your IP in Atlas. Keep credentials out of Git. PORT overrides 3000.
 
 ## How it works
 
@@ -38,7 +41,7 @@ api.js trims title and topic (120 and 32 characters maximum), checks status and 
 ## Verification
 
 - Run `npm test` for Supertest integration tests. A temporary MongoDB process isolates test data. The first run downloads MongoDB 8.0.12. Set MONGOMS_SYSTEM_BINARY to an existing compatible mongod executable to skip the download.
-- After building, run `npm run demo` with Chromium installed. Set CHROME_PATH if it lives outside /usr/bin/chromium. Playwright saves six links in a temporary database, changes statuses, reloads, regenerates library.png and checks mobile width, search, editing and deletion.
+- After building, run `npm run demo` with Chromium installed. Set CHROME_PATH if it lives outside /usr/bin/chromium. Playwright saves nine links in a temporary database, changes statuses, reloads, regenerates library.png and mobile.png and checks mobile width, search, editing and deletion.
 - Manually select Reading, verify the count, then move a visible item to Finished. It should disappear from Reading and appear under Finished.
 
 During testing, an inherited request.filter method caused POST to take the update branch. The route parameter middleware now stores an explicit linkSelector. The concurrent insert test verifies one creation and one conflict.

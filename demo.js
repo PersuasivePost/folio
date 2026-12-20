@@ -1,3 +1,4 @@
+import { samples } from "./samples.js";
 import { chromium } from "playwright-core";
 import { fixture } from "./fixture.js";
 import assert from "node:assert/strict";
@@ -12,46 +13,32 @@ try {
   p.setDefaultTimeout(4000);
   await p.goto("http://127.0.0.1:" + server.address().port);
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
-  const samples = [
-    ["Thinking in React", "react.dev/learn/thinking-in-react", "React"],
-    [
-      "A guide to flexbox",
-      "css-tricks.com/snippets/css/a-guide-to-flexbox/",
-      "CSS",
-    ],
-    [
-      "Data modeling in MongoDB",
-      "mongodb.com/docs/manual/data-modeling/",
-      "Database",
-    ],
-    ["Designing for accessibility", "w3.org/WAI/tips/designing/", "Design"],
-    ["The event loop", "javascript.info/event-loop", "JavaScript"],
-    ["Learn web performance", "web.dev/learn/performance", "Performance"],
-  ];
-  for (const [i, [title, url, topic]] of samples.reverse().entries()) {
+  for (const { title, url, topic, status } of samples) {
     await click("Save link");
     for (const [key, value] of Object.entries({
-      URL: "https://" + url,
+      URL: url,
       Title: title,
       Topic: topic,
     }))
       await p.getByLabel(key, { exact: true }).fill(value);
     await click("Save");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
-    if (i % 3)
-      await p
-        .getByLabel("Status for " + title)
-        .selectOption(i % 3 === 1 ? "Reading" : "Finished");
+    if (status !== "Queue")
+      await p.getByLabel("Status for " + title).selectOption(status);
     await p.getByRole("button", { name: "Save link" }).click({ trial: true });
   }
   await p.reload();
-  await p.locator("article").nth(5).waitFor();
+  await p.locator("article").nth(8).waitFor();
   await p.screenshot({ path: "library.png", fullPage: true });
   await p.setViewportSize({ width: 375, height: 800 });
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
     375,
   );
+  await click("Reading 3");
+  assert.equal(await p.locator("article").count(), 3);
+  await p.screenshot({ path: "mobile.png", fullPage: true });
+  await click("All 9");
   await p.getByRole("searchbox").fill("thinking");
   assert.equal(await p.locator("article").count(), 1);
   await click("Edit Thinking in React");
@@ -59,7 +46,7 @@ try {
   await click("Save");
   p.on("dialog", (d) => d.accept());
   await click("Delete Updated");
-  await p.getByText("All 5", { exact: true }).waitFor();
+  await p.getByText("All 8", { exact: true }).waitFor();
   console.log("Browser checks passed");
 } finally {
   await browser?.close();

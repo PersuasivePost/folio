@@ -56,3 +56,20 @@ test("library API", async (t) => {
     await api.get(path).expect(200, []);
   });
 });
+
+import { seed, samples } from "./samples.js";
+test("seeding preserves edits and skips existing URLs", async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  assert.equal(await seed(f.db), 9);
+  const links = f.db.collection("links");
+  const filter = { url: samples[0].url };
+  await links.updateOne(filter, {
+    $set: { title: "My edit", status: "Queue" },
+  });
+  assert.equal(await seed(f.db), 0);
+  assert.equal(await links.countDocuments(), 9);
+  const item = await links.findOne(filter);
+  assert.equal(item.title, "My edit");
+  assert.equal(item.status, "Queue");
+});
