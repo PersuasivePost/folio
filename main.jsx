@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Library,
@@ -82,6 +82,19 @@ function App() {
   const [draft, setDraft] = useState(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(true);
+  const opener = useRef(null);
+  function openForm(event, item) {
+    opener.current = event.currentTarget;
+    setError("");
+    setDraft(item);
+  }
+  useEffect(() => {
+    if (!draft && !busy && opener.current) {
+      opener.current.focus();
+      opener.current = null;
+    }
+  }, [draft, busy]);
+
   async function run(action) {
     setBusy(true);
     setError("");
@@ -136,10 +149,7 @@ function App() {
         <button
           className="primary"
           disabled={busy}
-          onClick={() => {
-            setError("");
-            setDraft(blank);
-          }}
+          onClick={(event) => openForm(event, blank)}
         >
           <Plus /> Save link
         </button>
@@ -193,10 +203,7 @@ function App() {
                 <button
                   disabled={busy}
                   aria-label={"Edit " + x.title}
-                  onClick={() => {
-                    setError("");
-                    setDraft(x);
-                  }}
+                  onClick={(event) => openForm(event, x)}
                 >
                   <Pencil />
                 </button>

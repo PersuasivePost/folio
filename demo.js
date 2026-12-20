@@ -23,6 +23,10 @@ try {
       await p.getByLabel(key, { exact: true }).fill(value);
     await click("Save");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await p
+      .getByRole("button", { name: "Save link", exact: true })
+      .and(p.locator(":focus"))
+      .waitFor();
     if (status !== "Queue")
       await p.getByLabel("Status for " + title).selectOption(status);
     await p.getByRole("button", { name: "Save link" }).click({ trial: true });
@@ -55,6 +59,10 @@ try {
   await p.getByLabel("Title", { exact: true }).fill("Unsaved");
   await p.keyboard.press("Escape");
   await p.getByRole("dialog").waitFor({ state: "hidden" });
+  await p
+    .getByRole("button", { name: "Edit Thinking in React", exact: true })
+    .and(p.locator(":focus"))
+    .waitFor();
   await click("Edit Thinking in React");
   assert.equal(
     await p.getByLabel("Title", { exact: true }).inputValue(),
@@ -62,6 +70,10 @@ try {
   );
   await p.getByLabel("Title", { exact: true }).fill("Updated");
   await click("Save");
+  await p
+    .getByRole("button", { name: "Edit Updated", exact: true })
+    .and(p.locator(":focus"))
+    .waitFor();
   p.on("dialog", (d) => d.accept());
   await click("Delete Updated");
   await p.getByText("All 8", { exact: true }).waitFor();

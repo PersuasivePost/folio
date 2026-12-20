@@ -101,3 +101,45 @@ test("conflicting edits leave both documents unchanged", async (t) => {
   const after = await api.get(path).expect(200);
   assert.deepEqual(after.body, before.body);
 });
+
+test("title and topic limits apply after trimming", async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  const api = request(f.app);
+  const path = "/api/links";
+  const title = "a".repeat(120),
+    topic = "b".repeat(32);
+  const row = {
+    ...samples[0],
+    title: " " + title + " ",
+    topic: " " + topic + " ",
+  };
+  const { body } = await api.post(path).send(row).expect(201);
+  assert.equal(body.title, title);
+  assert.equal(body.topic, topic);
+  for (const extra of [{ title: title + "a" }, { topic: topic + "b" }]) {
+    await api
+      .post(path)
+      .send({ ...row, url: samples[1].url, ...extra })
+      .expect(400);
+  }
+  assert.equal(await f.db.collection("links").countDocuments(), 1);
+});
+
+test("partial PUT cannot remove fields and repeat PUT succeeds", async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  const api = request(f.app);
+  const path = "/api/links";
+  const { body } = await api.post(path).send(samples[1]).expect(201);
+  const target = path + "/" + body._id;
+  await api.put(target).send({ status: "Finished" }).expect(400);
+  await api.get(path).expect(200, [body]);
+  const updated = { ...samples[1], status: "Finished" };
+  for (let i = 0; i < 2; i++)
+    await api
+      .put(target)
+      .send(updated)
+      .expect(200, { ...updated, _id: body._id });
+  await api.get(path).expect(200, [{ ...updated, _id: body._id }]);
+});
