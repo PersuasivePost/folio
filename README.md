@@ -9,6 +9,12 @@ Turn open tabs into a weekly reading plan. Save an article, video or repository,
 [Watch the 36-second walkthrough](Folio-Demo.mp4) · [Mobile screenshot](mobile.png)
 
 ![Folio desktop library with sample resources and progress](library.png)
+## First visit and weekly goals
+
+| New personal library | Weekly activity |
+| --- | --- |
+| ![Empty library with the Add first link button](screenshots/empty-library.png) | ![Weekly activity with zero completions and a target of five](screenshots/weekly-activity.png) |
+
 
 ## Run locally
 
