@@ -54,18 +54,3 @@ export const samples = [
   topic,
   status,
 }));
-
-export async function seed(db) {
-  const links = db.collection("links");
-  await links.createIndex({ url: 1 }, { unique: true });
-  const result = await links.bulkWrite(
-    samples.map((item) => ({
-      updateOne: {
-        filter: { url: item.url },
-        update: { $setOnInsert: item },
-        upsert: true,
-      },
-    })),
-  );
-  return result.upsertedCount;
-}

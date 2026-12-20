@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { MongoClient } from "mongodb";
 import { createApp } from "./api.js";
 const client = new MongoClient(
@@ -8,7 +9,7 @@ try {
   await client.connect();
   const app = await createApp(client.db());
   const port = Number(process.env.PORT || 3000);
-  const server = app.listen(port, "127.0.0.1", () =>
+  const server = app.listen(port, process.env.HOST || "127.0.0.1", () =>
     console.log("http://127.0.0.1:" + port),
   );
   for (const signal of ["SIGTERM", "SIGINT"])

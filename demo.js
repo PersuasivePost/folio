@@ -1,7 +1,7 @@
-import { samples } from "./samples.js";
 import { chromium } from "playwright-core";
 import { fixture } from "./fixture.js";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 const f = await fixture();
 const server = f.app.listen(0, "127.0.0.1");
 let browser;
@@ -9,74 +9,150 @@ try {
   browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || "/usr/bin/chromium",
   });
-  const p = await browser.newPage({ viewport: { width: 1310, height: 996 } });
-  p.setDefaultTimeout(4000);
+  const p = await browser.newPage({ viewport: { width: 1320, height: 920 } });
+  p.setDefaultTimeout(5000);
+  p.on("pageerror", (err) => console.error(err.message));
+  const button = (name) => p.getByRole("button", { name, exact: true });
+  const click = (name) => button(name).click();
+  const label = (name) =>
+    ["Type", "Theme", "Text size"].includes(name)
+      ? p.getByRole("combobox", { name, exact: true })
+      : p.getByLabel(name, { exact: true });
+  const fill = (name, value) => label(name).fill(value);
+  const focus = (name) => button(name).and(p.locator(":focus")).waitFor();
+  const audit = async (name) => {
+    const result = await p.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+          },
+        })
+      ).violations.map((v) => [v.id, v.nodes[0].target]),
+    );
+    console.log(name, JSON.stringify(result));
+    assert.deepEqual(result, []);
+  };
+  let sequence = 0;
+  const frame = async () => {
+    if (process.env.FRAMES)
+      await p.screenshot({
+        path: process.env.FRAMES + "/" + ++sequence + ".png",
+      });
+  };
+  await p.addInitScript({ path: "node_modules/axe-core/axe.min.js" });
   await p.goto("http://127.0.0.1:" + server.address().port);
-  const click = (name) => p.getByRole("button", { name, exact: true }).click();
-  for (const { title, url, topic, status } of samples) {
-    await click("Save link");
-    for (const [key, value] of Object.entries({
-      URL: url,
-      Title: title,
-      Topic: topic,
-    }))
-      await p.getByLabel(key, { exact: true }).fill(value);
-    await click("Save");
-    await p.getByRole("dialog").waitFor({ state: "hidden" });
-    await p
-      .getByRole("button", { name: "Save link", exact: true })
-      .and(p.locator(":focus"))
-      .waitFor();
-    if (status !== "Queue")
-      await p.getByLabel("Status for " + title).selectOption(status);
-    await p.getByRole("button", { name: "Save link" }).click({ trial: true });
-  }
-  await p.reload();
+  await button("Try a demo library ↗").waitFor();
+  await frame();
+  await audit("Sign in");
+  await click("Try a demo library ↗");
   await p.locator("article").nth(8).waitFor();
   await p.screenshot({ path: "library.png", fullPage: true });
+  await frame();
+  await audit("Library");
+  await click("Save link");
+  await fill("URL", "https://nodejs.org/docs/latest/");
+  await fill("Title", "Node reference");
+  await fill("Topic", "Backend");
+  await fill("Personal notes", "Read about streams");
+  assert.equal(await label("Type").inputValue(), "Docs");
+  await frame();
+  await audit("Editor");
+  await click("Save");
+  await focus("Save link");
+  await button("Next").waitFor();
+  await click("Next");
+  await p.getByText("Page 2 of 2", { exact: false }).waitFor();
+  await click("Previous");
+  await fill("Search library", "streams");
+  await button("Edit Node reference").waitFor();
+  await click("Favorite Node reference");
+  await p
+    .locator('button[aria-label="Favorite Node reference"][aria-pressed=true]')
+    .waitFor();
+  await frame();
+  await click("Edit Node reference");
+  await fill("Title", "Discard");
+  await p.keyboard.press("Escape");
+  await focus("Edit Node reference");
+  await click("Edit Node reference");
+  assert.equal(await label("Title").inputValue(), "Node reference");
+  await fill("Title", "Node streams");
+  await click("Save");
+  await focus("Edit Node streams");
+  await click("Focus on Node streams");
+  await frame();
+  await click("Finish & save");
+  await p
+    .locator("article select")
+    .first()
+    .evaluate((el) => el.value);
+  await button("Finished 4").waitFor();
+  await click("View insights ↗");
+  await fill("Weekly target", "7");
+  await frame();
+  await click("Update goal");
+  await p.getByText(/\/ 7 finished/).waitFor();
+  await click("Reset");
+  await click("List view");
+  await click("Favorites 3");
+  await p.locator("article").nth(3).waitFor({ state: "detached" });
+  await frame();
+  await click("Favorites 3");
+  await click("Grid view");
+  await click("Delete Node streams");
+  await click("Remove link");
+  await button("All 9").waitFor();
+  await frame();
+  await click("Undo delete");
+  await button("All 10").waitFor();
+  await click("Backup and import");
+  const downloading = p.waitForEvent("download");
+  await click("Export JSON");
+  const data = await readFile(await (await downloading).path());
+  assert.equal(JSON.parse(data).length, 10);
+  await label("Import JSON").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: data,
+  });
+  await p.getByText(/10 skipped/).waitFor();
+  await click("Display settings");
+  await label("Theme").selectOption("dark");
+  await click("Close");
+  await click("Reading 3");
+  await p.locator("article").nth(3).waitFor({ state: "detached" });
+  await frame();
+  await audit("Dark");
   await p.setViewportSize({ width: 375, height: 800 });
+  await p.screenshot({ path: "mobile.png", fullPage: true });
+  await click("Display settings");
+  await label("Theme").selectOption("contrast");
+  await label("Text size").selectOption("150");
+  await click("Reduce motion");
+  await click("Close");
+  await p.reload();
+  await button("All 10").waitFor();
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
     375,
   );
-  for (const status of ["Queue", "Finished", "Reading"]) {
-    await click(status + " 3");
-    assert.equal(await p.locator("article").count(), 3);
-    assert.equal(await p.locator('article a[href*="youtube.com"]').count(), 1);
-    assert.deepEqual(
-      await p
-        .locator("article select")
-        .evaluateAll((nodes) => nodes.map((n) => n.value)),
-      Array(3).fill(status),
-    );
-  }
-  assert.equal(await p.locator("article").count(), 3);
-  await p.screenshot({ path: "mobile.png", fullPage: true });
-  await click("All 9");
-  await p.getByRole("searchbox").fill("thinking");
-  assert.equal(await p.locator("article").count(), 1);
-  await click("Edit Thinking in React");
-  await p.getByLabel("Title", { exact: true }).fill("Unsaved");
-  await p.keyboard.press("Escape");
-  await p.getByRole("dialog").waitFor({ state: "hidden" });
-  await p
-    .getByRole("button", { name: "Edit Thinking in React", exact: true })
-    .and(p.locator(":focus"))
-    .waitFor();
-  await click("Edit Thinking in React");
-  assert.equal(
-    await p.getByLabel("Title", { exact: true }).inputValue(),
-    "Thinking in React",
-  );
-  await p.getByLabel("Title", { exact: true }).fill("Updated");
-  await click("Save");
-  await p
-    .getByRole("button", { name: "Edit Updated", exact: true })
-    .and(p.locator(":focus"))
-    .waitFor();
-  p.on("dialog", (d) => d.accept());
-  await click("Delete Updated");
-  await p.getByText("All 8", { exact: true }).waitFor();
+  await audit("High contrast mobile");
+  await click("Sign out");
+  await click("Confirm sign out");
+  await click("Create account");
+  await fill("Username", "sample-user");
+  await fill("Password", "example-local-only");
+  await click("Register");
+  await click("Load examples");
+  await button("All 9").waitFor();
+  await click("Sign out");
+  await click("Confirm sign out");
+  await fill("Username", "sample-user");
+  await fill("Password", "example-local-only");
+  await click("Sign in");
+  await button("All 9").waitFor();
   console.log("Browser checks passed");
 } finally {
   await browser?.close();

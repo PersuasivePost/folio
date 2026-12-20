@@ -1,64 +1,90 @@
-# Folio
+# Folio · a personal learning library
 
-Folio helps readers keep useful articles out of crowded browser tabs. Save a title, URL and topic, move each link from Queue to Reading to Finished, and search across titles, addresses and topics. Open an article in a new tab, edit its details or confirm deletion.
+Turn open tabs into a weekly reading plan. Save an article, video or repository, add a note about why it matters and move it from Queue to Reading to Finished.
 
-![Folio library with six articles and three videos](library.png)
+[Watch the 36-second walkthrough](Folio-Demo.mp4) · [Mobile screenshot](mobile.png)
 
-[Watch or download the 40-second captioned walkthrough](Folio-Demo.mp4) · [View the mobile Reading tab](mobile.png)
+![Folio desktop library with sample resources and progress](library.png)
 
 ## Run locally
 
-Use Node.js 24, npm and a running MongoDB 8 server. From the repository root run
+Install Node.js 24, npm and MongoDB 8. Start MongoDB locally or configure an accessible MongoDB database in .env. The database user needs permission to create collections and indexes.
 
 ```sh
+git clone https://github.com/PersuasivePost/folio.git
+cd folio
 npm ci
+cp .env.example .env
 npm run build
-npm run seed
 npm start
 ```
 
-Open http://127.0.0.1:3000. The optional `npm run seed` command adds six articles and three videos, with one video and two articles in each tab. It skips existing URLs and preserves their titles and progress. Skip this command for an empty new library. Rebuild after frontend changes and restart after backend changes. The default connection is `mongodb://127.0.0.1:27017/folio`. To use Atlas, export MONGODB_URI with a database name and allow your IP in Atlas. Keep credentials out of Git. PORT overrides 3000.
+Open http://127.0.0.1:3000. Rebuild after frontend changes. Keep .env private. Set SECURE_COOKIE=true behind HTTPS. For local HTTP use the example defaults.
 
-## How it works
+1. Try a demo library for a temporary account with examples, or register for a persistent library. Use 3–32 ASCII letters, numbers, underscores or hyphens and a 10–128 character password.
+2. Load examples in a new library or run `npm run seed -- username` after registration. Existing matching records keep your edits.
+3. Save a title, URL and topic. Check the suggested type, add notes and favorite important links. Search titles, topics, URLs or notes. Combine filters, change sort order and switch between grid and list.
+4. Use Focus to work through the current page. Set a weekly goal of 1–100 items. Weekly activity starts Monday UTC and reflects current Finished items, including examples. Reopening removes a completion from the count.
+5. Adjust theme, contrast, text size and motion on this browser. Use Tab to reach controls and Escape to dismiss dialogs.
+6. Export JSON for restoration or CSV for spreadsheets. Import JSON arrays in batches of up to 500 records per request. Matching URLs are skipped. Undo can restore the last deletion while available.
 
-React in main.jsx owns the list, current filters and modal form. Search and counts derive from the same list. The UI changes saved records only after successful API responses. Vite builds the frontend into dist. Node runs server.js, connects to MongoDB and serves both the build and Express API on one origin.
+## Architecture
 
-| Route | Result |
-| --- | --- |
-| GET /api/links | 200 with newest IDs first |
-| POST /api/links | 201 with saved document |
-| PUT /api/links/:id | 200 with full replacement |
-| DELETE /api/links/:id | 204 without a body |
-
-Example POST or PUT body
-
-```json
-{"title":"Thinking in React","topic":"React","url":"https://react.dev/learn/thinking-in-react","status":"Queue"}
+```mermaid
+flowchart LR
+  A[React 19] --> B[client.js]
+  B -->|JSON and cookie| C[Express 5 on Node 24]
+  C --> D[auth.js]
+  D --> E[(MongoDB users and sessions)]
+  C --> F[storage.js]
+  F --> G[(MongoDB resources)]
+  A --> H[model.js]
+  C --> H
 ```
 
-api.js trims title and topic (120 and 32 characters maximum), checks status and accepts HTTP(S) URLs without credentials. MongoDB generates _id. A unique index on the normalized URL prevents simultaneous requests from creating duplicates. Different fragments and tracking parameters remain distinct. Errors include an error string for invalid input (400), missing records (404), duplicates (409), oversized bodies (413) and unexpected failures (500).
+Vite builds the UI. server.js connects to MongoDB and serves the app through Express. main.jsx manages navigation and library state, components.jsx renders reusable controls and style.css handles responsive layouts. client.js delays searches and ignores stale responses. model.js provides URL heuristics and validation. The server validates every write. storage.js defines collection constraints, indexes and aggregation.
 
-## Verification
+## API contract
 
-- Run `npm test` for Supertest integration tests. A temporary MongoDB process isolates test data. The first run downloads MongoDB 8.0.12. Set MONGOMS_SYSTEM_BINARY to an existing compatible mongod executable to skip the download.
-- After building, run `npm run demo` with Chromium installed. Set CHROME_PATH if it lives outside /usr/bin/chromium. Playwright saves nine links in a temporary database, changes statuses, reloads, regenerates library.png and mobile.png and checks mobile width, search, editing and deletion.
-- Manually select Reading, verify the count, then move a visible item to Finished. It should disappear from Reading and appear under Finished.
+All routes below start with /api. Send JSON and X-Folio: 1 on mutations. Keep the session cookie between calls. GET /me returns null when signed out.
 
-During testing, an inherited request.filter method caused POST to take the update branch. The route parameter middleware now stores an explicit linkSelector. The concurrent insert test verifies one creation and one conflict.
+| Method | Path | Purpose |
+|---|---|---|
+| POST | /auth/register, /auth/login, /auth/demo, /logout | Send name and password for registration or login |
+| GET | /links | q, status, kind, favorite=1, sort, page. Nine results per page and X-Total count |
+| POST | /links | Create with title, url, topic and status |
+| PUT, PATCH, DELETE | /links/:id | Replace, change selected fields or remove an owned record |
+| GET | /stats, /export | Library totals and weekly activity, or JSON data |
+| PATCH | /goal | Set an integer goal |
+| POST | /samples, /import | Insert missing examples or validated JSON records |
 
-### What the checks prove
+Title and topic limits are 120 and 32 characters after trimming. Notes allow 3,000. HTTP(S) URLs cannot contain credentials. Errors include 400 invalid input, 401 no session, 404 missing or inaccessible record, 409 conflict, 413 oversized body and 429 throttling.
 
-The integration suite checks invalid and oversized requests, duplicate submissions, conflicting edits, missing records, and repeat imports. A failed edit must leave both documents unchanged. Browser checks cover every tab after a reload, search, cancelling an edit with Escape, saving a change and deleting it. The walkthrough uses screenshots from an isolated database. It contains only public examples.
+## Verify
 
-## Scope
+```sh
+npm test
+npm run coverage
+CHROME_PATH=/usr/bin/chromium npm run demo
+```
 
-This is a local single-user app without authentication. Keep it on loopback. All records load at once, so large collections would need server-side filtering and pagination. Concurrent edits use last-write-wins. Refresh to see changes from another tab.
+Build first. Set CHROME_PATH to your Chrome or Chromium executable. Tests start an isolated MongoDB 8.0.12 process. Allow the initial binary download or set MONGOMS_SYSTEM_BINARY to a compatible mongod. The browser script refreshes library.png and mobile.png.
+
+Local verification passed 11 Node checks including nested tests, duplicate races, invalid writes, ownership, session handling, imports and pagination. Playwright covered keyboard focus, edits, progress, backup controls and undo. Axe reported zero violations in the five scanned states. Manual screen reader and broader browser testing remain.
+
+## Design limits and deployment
+
+- Salted scrypt passwords, hashed session tokens, HttpOnly SameSite cookies, Helmet, request limits and owner filters protect data. Use HTTPS, configure proxy trust for the actual deployment and replace in-process rate limiting for multiple servers. No password recovery or email verification.
+- Demo data expires after about a day. Registered sessions last seven days. Old shared data stays separate. Import a trusted private JSON copy into the intended account.
+- A unique owner and normalized URL index catches tracking variants and common YouTube forms. Different timestamps of the same video count as one. Type suggestions can be wrong.
+- Literal search and offset pagination suit small libraries. Bulk import is not transactional. A database failure can leave partial results. Retry skips existing keys. Concurrent writes have a server-side timestamp check, but stale tabs can still overwrite changes.
+- Weekly totals are a snapshot. There is no historical event log or offline synchronization.
 
 ## AI development experience
 
-Codex helped develop the React interface and Express API, diagnose the inherited request.filter conflict, and write the database and browser checks. The fix uses a dedicated linkSelector only on routes with an ID. The regression checks exercise both creation and editing.
+Codex helped develop the React interface and Express API, diagnose the inherited request.filter conflict, and write the database and browser checks. The original fix separated create and update selectors. The new API scopes updates by owner and ID. The regression checks exercise both creation and editing.
 
-### Three Code0-assisted reviews
+### Four Code0-assisted reviews
 
 Codex operated [Code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0) 2.3.5 in VS Code during the final review. Its local Files view and Toggle Inline Blame command helped trace implementation and test history. Frigga account setup succeeded, but the browser could not complete the editor sign-in. Code0 chat and AI-generated recommendations were unavailable. Codex wrote the changes and ran the independent checks below.
 
@@ -67,5 +93,6 @@ Codex operated [Code0](https://marketplace.visualstudio.com/items?itemName=frigg
 | Check input boundaries | Opened api.js and api.test.js through Files. Inline Blame linked title trimming to the original implementation. The tests covered oversized values but missed the exact limits. | Confirmed the original lines with git blame. Supertest accepted padded values of 120 title and 32 topic characters after trimming. One extra character returned 400 and MongoDB still held only one record. |
 | Check replacement safety | Followed the shared save handler to replaceOne in api.js and checked its line history against the existing update tests. | A status-only PUT returned 400 and a fresh GET showed all original fields intact. Two identical full replacements returned 200 with the same ID and only one stored record. |
 | Restore keyboard focus | Compared onCancel in main.jsx with the later Escape test in demo.js. Inline Blame distinguished the original handler from the test added in 3ab05b2. That test checked the discarded title only. | Playwright revealed that focus went to the page body. The form now remembers its opener and restores focus after closing when controls are enabled. Browser checks cover creation, Escape and a saved rename. |
+| Separate sample libraries | Used Files and Inline Blame to inspect the original samples.js global URL constraint and seed upserts. | Moved writes to storage.js with an owner and URL key. Verified isolation across accounts and repeat seeding without replacing edits. |
 
-Run `npm test` and `npm run demo` after the build to reproduce the checks. The test database is separate from the local reading library.
+These four activities used local extension features. Authenticated Code0 AI assistance remains unverified.

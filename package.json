@@ -7,16 +7,22 @@
     "start": "node server.js",
     "test": "node --test api.test.js",
     "demo": "node demo.js",
-    "seed": "node seed.js"
+    "seed": "node seed.js",
+    "coverage": "node --experimental-test-coverage --test api.test.js"
   },
   "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "lucide-react": "^1.94.0",
     "mongodb": "^7.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "mongodb-memory-server-core": "^12.1.0",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",

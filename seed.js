@@ -1,18 +1,17 @@
+import "dotenv/config";
 import { MongoClient } from "mongodb";
-import { seed } from "./samples.js";
+import { setup, addMany } from "./storage.js";
+import { samples } from "./samples.js";
 const client = new MongoClient(
   process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/folio",
-  { serverSelectionTimeoutMS: 5000 },
 );
 try {
-  const count = await seed(client.db());
-  console.log("Sample links added:", count);
-} catch (error) {
-  console.error(
-    "Seeding failed. Check MongoDB connectivity and URL uniqueness.",
-    error.name,
-  );
-  process.exitCode = 1;
+  const { users, links } = await setup(client.db());
+  const user = await users.findOne({
+    name: process.argv[2]?.toLowerCase() || "",
+  });
+  if (!user) throw Error("Register first, then run npm run seed -- username");
+  console.log("Added", await addMany(links, user, samples));
 } finally {
   await client.close();
 }
