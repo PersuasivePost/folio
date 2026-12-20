@@ -72,9 +72,9 @@ test("library API", async (t) => {
   });
 });
 
-import { samples } from "./samples.js";
+import { samples } from "./test/resources.js";
 import { addMany } from "./storage.js";
-test("seeding preserves edits and skips existing URLs", async (t) => {
+test("import preserves edits and skips existing URLs", async (t) => {
   const f = await fixture();
   t.after(() => f.close());
   await account(f.app);
@@ -198,7 +198,8 @@ test("normalized links, literal search, pagination and backup", async (t) => {
   t.after(() => f.close());
   const a = await account(f.app),
     path = "/api/links";
-  await a.post("/api/samples").expect(200, { added: 9 });
+  await a.post("/api/samples").expect(404);
+  await a.post("/api/import").send(samples).expect(200, { added: 9 });
   await a
     .post(path)
     .send({ ...samples[0], url: "https://youtu.be/aircAruvnKk?t=2" })
@@ -225,4 +226,13 @@ test("normalized links, literal search, pagination and backup", async (t) => {
   await b.get(path).expect(200, []);
   await b.post("/api/import").send(rows).expect(200, { added: 10 });
   await b.post("/api/import").send(rows).expect(200, { added: 0 });
+});
+test("registration starts empty and temporary sign-in is disabled", async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  await request(f.app).post("/api/auth/demo").set("X-Folio", "1").expect(404);
+  assert.equal(await f.db.collection("users").countDocuments(), 0);
+  const a = await account(f.app);
+  await a.get("/api/links").expect(200, []);
+  await a.get("/api/export").expect(200, []);
 });

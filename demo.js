@@ -1,3 +1,4 @@
+import { samples } from "./test/resources.js";
 import { chromium } from "playwright-core";
 import { fixture } from "./fixture.js";
 import assert from "node:assert/strict";
@@ -43,10 +44,25 @@ try {
   };
   await p.addInitScript({ path: "node_modules/axe-core/axe.min.js" });
   await p.goto("http://127.0.0.1:" + server.address().port);
-  await button("Try a demo library ↗").waitFor();
+  await button("Create account").waitFor();
   await frame();
   await audit("Sign in");
-  await click("Try a demo library ↗");
+  await click("Create account");
+  await fill("Username", "reader");
+  await fill("Password", "example-local-only");
+  await click("Register");
+  await button("Add first link").waitFor();
+  assert.equal(await p.locator("article").count(), 0);
+  await click("Backup and import");
+  await label("Import JSON").setInputFiles({
+    name: "links.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify(
+        samples.map((s, i) => ({ ...s, favorite: i === 1 || i === 8 })),
+      ),
+    ),
+  });
   await p.locator("article").nth(8).waitFor();
   await p.screenshot({ path: "library.png", fullPage: true });
   await frame();
@@ -141,18 +157,10 @@ try {
   await audit("High contrast mobile");
   await click("Sign out");
   await click("Confirm sign out");
-  await click("Create account");
-  await fill("Username", "sample-user");
-  await fill("Password", "example-local-only");
-  await click("Register");
-  await click("Load examples");
-  await button("All 9").waitFor();
-  await click("Sign out");
-  await click("Confirm sign out");
-  await fill("Username", "sample-user");
+  await fill("Username", "reader");
   await fill("Password", "example-local-only");
   await click("Sign in");
-  await button("All 9").waitFor();
+  await button("All 10").waitFor();
   console.log("Browser checks passed");
 } finally {
   await browser?.close();

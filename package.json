@@ -7,7 +7,6 @@
     "start": "node server.js",
     "test": "node --test api.test.js",
     "demo": "node demo.js",
-    "seed": "node seed.js",
     "coverage": "node --experimental-test-coverage --test api.test.js"
   },
   "dependencies": {

@@ -252,18 +252,14 @@ function LibraryView({ user, setUser, openSettings, view, setView }) {
             <aside>
               {count
                 ? "No matches. Try resetting the filters."
-                : "Save a resource or start with nine examples."}
+                : "Your library is empty. Save your first link or import a JSON backup."}
               <button
                 className="primary"
                 onClick={() =>
-                  count
-                    ? setFilters(defaults)
-                    : run(async () => {
-                        await api("samples", "POST");
-                      })
+                  count ? setFilters(defaults) : open("Save link")
                 }
               >
-                {count ? "Clear filters" : "Load examples"}
+                {count ? "Clear filters" : "Add first link"}
               </button>
             </aside>
           )}
@@ -290,11 +286,7 @@ function LibraryView({ user, setUser, openSettings, view, setView }) {
         <Modal title={modal.title} close={close} busy={busy}>
           {modal.title === "Sign out" && (
             <>
-              <p>
-                {user.demo
-                  ? "This temporary demo cannot be reopened after sign-out."
-                  : "Your saved library will be here when you return."}
-              </p>
+              <p>Your saved library will be here when you return.</p>
               <button
                 className="primary"
                 onClick={() =>
@@ -411,17 +403,6 @@ function LibraryView({ user, setUser, openSettings, view, setView }) {
                   }}
                 />
               </label>
-              <button
-                onClick={() =>
-                  run(async () => {
-                    const result = await api("samples", "POST");
-                    close();
-                    tell(result.added + " examples added");
-                  })
-                }
-              >
-                Load examples
-              </button>
             </>
           )}
           {alert}
@@ -515,15 +496,6 @@ function Welcome({ setUser, openSettings }) {
           >
             {register ? "Back to sign in" : "Create account"}
           </button>
-          <button
-            type="button"
-            className="demo"
-            disabled={busy}
-            onClick={() => auth("demo")}
-          >
-            Try a demo library ↗
-          </button>
-          <span>Private sample session · expires in 24 hours</span>
         </form>
       </div>
     </>

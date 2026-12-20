@@ -484,9 +484,6 @@ aside,
   color: var(--muted);
   margin-bottom: 0.75rem;
 }
-.demo {
-  border-color: var(--accent);
-}
 .skeleton {
   height: 11rem;
   border-radius: 1rem;

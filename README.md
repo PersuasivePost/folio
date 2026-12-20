@@ -21,10 +21,10 @@ npm start
 
 Open http://127.0.0.1:3000. Rebuild after frontend changes. Keep .env private. Set SECURE_COOKIE=true behind HTTPS. For local HTTP use the example defaults.
 
-1. Try a demo library for a temporary account with examples, or register for a persistent library. Use 3–32 ASCII letters, numbers, underscores or hyphens and a 10–128 character password.
-2. Load examples in a new library or run `npm run seed -- username` after registration. Existing matching records keep your edits.
+1. Create an account. Each library starts empty. Use 3–32 ASCII letters, numbers, underscores or hyphens and a 10–128 character password.
+2. Select **Add first link** or use **Backup and import** to restore your own JSON. Screenshots use isolated test records imported during browser testing.
 3. Save a title, URL and topic. Check the suggested type, add notes and favorite important links. Search titles, topics, URLs or notes. Combine filters, change sort order and switch between grid and list.
-4. Use Focus to work through the current page. Set a weekly goal of 1–100 items. Weekly activity starts Monday UTC and reflects current Finished items, including examples. Reopening removes a completion from the count.
+4. Use Focus to work through the current page. Set a weekly goal of 1–100 items. Weekly activity starts Monday UTC and reflects current Finished items. Reopening removes a completion from the count.
 5. Adjust theme, contrast, text size and motion on this browser. Use Tab to reach controls and Escape to dismiss dialogs.
 6. Export JSON for restoration or CSV for spreadsheets. Import JSON arrays in batches of up to 500 records per request. Matching URLs are skipped. Undo can restore the last deletion while available.
 
@@ -50,13 +50,13 @@ All routes below start with /api. Send JSON and X-Folio: 1 on mutations. Keep th
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | /auth/register, /auth/login, /auth/demo, /logout | Send name and password for registration or login |
+| POST | /auth/register, /auth/login, /logout | Send name and password for registration or login |
 | GET | /links | q, status, kind, favorite=1, sort, page. Nine results per page and X-Total count |
 | POST | /links | Create with title, url, topic and status |
 | PUT, PATCH, DELETE | /links/:id | Replace, change selected fields or remove an owned record |
 | GET | /stats, /export | Library totals and weekly activity, or JSON data |
 | PATCH | /goal | Set an integer goal |
-| POST | /samples, /import | Insert missing examples or validated JSON records |
+| POST | /import | Insert validated JSON records |
 
 Title and topic limits are 120 and 32 characters after trimming. Notes allow 3,000. HTTP(S) URLs cannot contain credentials. Errors include 400 invalid input, 401 no session, 404 missing or inaccessible record, 409 conflict, 413 oversized body and 429 throttling.
 
@@ -70,12 +70,12 @@ CHROME_PATH=/usr/bin/chromium npm run demo
 
 Build first. Set CHROME_PATH to your Chrome or Chromium executable. Tests start an isolated MongoDB 8.0.12 process. Allow the initial binary download or set MONGOMS_SYSTEM_BINARY to a compatible mongod. The browser script refreshes library.png and mobile.png.
 
-Local verification passed 11 Node checks including nested tests, duplicate races, invalid writes, ownership, session handling, imports and pagination. Playwright covered keyboard focus, edits, progress, backup controls and undo. Axe reported zero violations in the five scanned states. Manual screen reader and broader browser testing remain.
+Local verification passed 12 Node checks including nested tests, duplicate races, invalid writes, ownership, session handling, imports and pagination. Playwright covered keyboard focus, edits, progress, backup controls and undo. Axe reported zero violations in the five scanned states. Manual screen reader and broader browser testing remain.
 
 ## Design limits and deployment
 
 - Salted scrypt passwords, hashed session tokens, HttpOnly SameSite cookies, Helmet, request limits and owner filters protect data. Use HTTPS, configure proxy trust for the actual deployment and replace in-process rate limiting for multiple servers. No password recovery or email verification.
-- Demo data expires after about a day. Registered sessions last seven days. Old shared data stays separate. Import a trusted private JSON copy into the intended account.
+- Registered sessions last seven days. Old shared data stays separate. Import a trusted private JSON copy into the intended account.
 - A unique owner and normalized URL index catches tracking variants and common YouTube forms. Different timestamps of the same video count as one. Type suggestions can be wrong.
 - Literal search and offset pagination suit small libraries. Bulk import is not transactional. A database failure can leave partial results. Retry skips existing keys. Concurrent writes have a server-side timestamp check, but stale tabs can still overwrite changes.
 - Weekly totals are a snapshot. There is no historical event log or offline synchronization.
@@ -86,13 +86,13 @@ Codex helped develop the React interface and Express API, diagnose the inherited
 
 ### Four Code0-assisted reviews
 
-Codex operated [Code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0) 2.3.5 in VS Code during the final review. Its local Files view and Toggle Inline Blame command helped trace implementation and test history. Frigga account setup succeeded, but the browser could not complete the editor sign-in. Code0 chat and AI-generated recommendations were unavailable. Codex wrote the changes and ran the independent checks below.
+Codex operated [Code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0) 2.3.5 in VS Code during the final review. Its local Files view and Toggle Inline Blame command helped trace implementation and test history. The local VS Code session later connected to OpenRouter and started a Folio review. No completed AI recommendations were available for verification. Codex wrote the changes and ran the independent checks below.
 
 | Task | How Code0 helped | Verification and result |
 | --- | --- | --- |
 | Check input boundaries | Opened api.js and api.test.js through Files. Inline Blame linked title trimming to the original implementation. The tests covered oversized values but missed the exact limits. | Confirmed the original lines with git blame. Supertest accepted padded values of 120 title and 32 topic characters after trimming. One extra character returned 400 and MongoDB still held only one record. |
 | Check replacement safety | Followed the shared save handler to replaceOne in api.js and checked its line history against the existing update tests. | A status-only PUT returned 400 and a fresh GET showed all original fields intact. Two identical full replacements returned 200 with the same ID and only one stored record. |
 | Restore keyboard focus | Compared onCancel in main.jsx with the later Escape test in demo.js. Inline Blame distinguished the original handler from the test added in 3ab05b2. That test checked the discarded title only. | Playwright revealed that focus went to the page body. The form now remembers its opener and restores focus after closing when controls are enabled. Browser checks cover creation, Escape and a saved rename. |
-| Separate sample libraries | Used Files and Inline Blame to inspect the original samples.js global URL constraint and seed upserts. | Moved writes to storage.js with an owner and URL key. Verified isolation across accounts and repeat seeding without replacing edits. |
+| Separate sample libraries | Used Files and Inline Blame to inspect the original samples.js global URL constraint and seed upserts. | Moved writes to storage.js with an owner and URL key. Verified isolation across accounts and repeat imports without replacing edits. |
 
-These four activities used local extension features. Authenticated Code0 AI assistance remains unverified.
+These four activities used local extension features. The application no longer offers temporary libraries or preloaded links. Test records live in test/resources.js.

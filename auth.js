@@ -2,8 +2,6 @@ import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { rateLimit } from "express-rate-limit";
 import { fail } from "./model.js";
-import { addMany } from "./storage.js";
-import { samples } from "./samples.js";
 const hash = promisify(scrypt);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const cookie = {
@@ -12,13 +10,12 @@ const cookie = {
   sameSite: "strict",
   path: "/",
 };
-const publicUser = ({ _id, name, goal, expires }) => ({
+const publicUser = ({ _id, name, goal }) => ({
   id: _id,
-  name: expires ? "Demo reader" : name,
+  name,
   goal,
-  demo: !!expires,
 });
-export function accounts(app, { users, sessions, links }) {
+export function accounts(app, { users, sessions }) {
   app.use("/api", async (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (
@@ -32,7 +29,11 @@ export function accounts(app, { users, sessions, links }) {
       _id: key,
       expires: { $gt: new Date() },
     });
-    if (session) req.user = await users.findOne({ _id: session.owner });
+    if (session)
+      req.user = await users.findOne({
+        _id: session.owner,
+        expires: { $exists: false },
+      });
     req.sessionKey = key;
     next();
   });
@@ -49,56 +50,38 @@ export function accounts(app, { users, sessions, links }) {
     async (req, res) => {
       const action = req.params.action;
       let user;
-      if (action === "demo") {
+      if (!["login", "register"].includes(action)) fail("Unknown action.", 404);
+      const name =
+          typeof req.body?.name === "string"
+            ? req.body.name.trim().toLowerCase()
+            : "",
+        password = req.body?.password;
+      if (
+        !/^[a-z0-9_-]{3,32}$/.test(name) ||
+        typeof password !== "string" ||
+        password.length < 10 ||
+        password.length > 128
+      )
+        fail(
+          "Use 3–32 letters, digits, underscores or hyphens and a 10–128 character password.",
+        );
+      if (action === "register") {
+        const salt = randomBytes(16).toString("hex");
         user = {
-          name: "~" + randomBytes(16).toString("hex"),
+          name,
           goal: 5,
-          expires: new Date(Date.now() + 86400000),
+          salt,
+          password: (await hash(password, salt, 64)).toString("hex"),
         };
         await users.insertOne(user);
-        await addMany(
-          links,
-          user,
-          samples.map((s, i) => ({ ...s, favorite: i === 1 || i === 8 })),
-        );
       } else {
-        if (!["login", "register"].includes(action))
-          fail("Unknown action.", 404);
-        const name =
-            typeof req.body?.name === "string"
-              ? req.body.name.trim().toLowerCase()
-              : "",
-          password = req.body?.password;
-        if (
-          !/^[a-z0-9_-]{3,32}$/.test(name) ||
-          typeof password !== "string" ||
-          password.length < 10 ||
-          password.length > 128
-        )
-          fail(
-            "Use 3–32 letters, digits, underscores or hyphens and a 10–128 character password.",
-          );
-        if (action === "register") {
-          const salt = randomBytes(16).toString("hex");
-          user = {
-            name,
-            goal: 5,
-            salt,
-            password: (await hash(password, salt, 64)).toString("hex"),
-          };
-          await users.insertOne(user);
-        } else {
-          user = await users.findOne({ name });
-          const test = await hash(password, user?.salt || "missing-user", 64);
-          if (
-            !user ||
-            !timingSafeEqual(test, Buffer.from(user.password, "hex"))
-          )
-            fail("Check your username and password.", 401);
-        }
+        user = await users.findOne({ name });
+        const test = await hash(password, user?.salt || "missing-user", 64);
+        if (!user || !timingSafeEqual(test, Buffer.from(user.password, "hex")))
+          fail("Check your username and password.", 401);
       }
       const token = randomBytes(32).toString("hex");
-      const expires = user.expires || new Date(Date.now() + 604800000);
+      const expires = new Date(Date.now() + 604800000);
       await sessions.deleteOne({ _id: req.sessionKey });
       await sessions.insertOne({
         _id: digest(token),

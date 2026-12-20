@@ -32,7 +32,6 @@ export async function setup(db) {
       createdAt: { bsonType: "date" },
       updatedAt: { bsonType: "date" },
       completedAt: { bsonType: ["date", "null"] },
-      expires: { bsonType: "date" },
     },
   };
   try {
@@ -46,8 +45,6 @@ export async function setup(db) {
   await sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   await links.createIndex({ owner: 1, key: 1 }, { unique: true });
   await links.createIndex({ owner: 1, createdAt: -1 });
-  for (const col of [users, links])
-    await col.createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
   return { users, sessions, links };
 }
 export function document(user, data, prior = {}, restore = false) {
@@ -61,7 +58,6 @@ export function document(user, data, prior = {}, restore = false) {
   return {
     ...clean(data),
     owner: user._id,
-    ...(user.expires ? { expires: user.expires } : {}),
     createdAt: restore ? stamp("createdAt") : prior.createdAt || now,
     updatedAt: restore ? stamp("updatedAt") : now,
     completedAt:

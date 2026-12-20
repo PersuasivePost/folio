@@ -6,7 +6,6 @@ import { ObjectId } from "mongodb";
 import { accounts } from "./auth.js";
 import { setup, stats, addMany, document } from "./storage.js";
 import { fail, kinds, stages } from "./model.js";
-import { samples } from "./samples.js";
 const projection = { owner: 0, key: 0, expires: 0 };
 export async function createApp(db) {
   const store = await setup(db);
@@ -84,9 +83,6 @@ export async function createApp(db) {
   app.post("/api/import", async (req, res) =>
     res.json({ added: await addMany(links, req.user, req.body) }),
   );
-  app.post("/api/samples", async (req, res) =>
-    res.json({ added: await addMany(links, req.user, samples) }),
-  );
   app.param("id", (req, res, next, id) => {
     if (!ObjectId.isValid(id)) fail("Invalid link ID.");
     req.linkSelector = { _id: new ObjectId(id), owner: req.user._id };
@@ -148,23 +144,19 @@ export async function createApp(db) {
   app.use(express.static("dist"));
   app.use((err, req, res, next) => {
     if (err.code === 11000)
-      return res
-        .status(409)
-        .json({
-          error: err.keyPattern?.name
-            ? "Username taken."
-            : "That link is already saved.",
-        });
-    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
-    res
-      .status(status)
-      .json({
-        error:
-          err.publicMessage ||
-          (status === 500
-            ? "Library unavailable. Please retry."
-            : "Invalid or oversized request."),
+      return res.status(409).json({
+        error: err.keyPattern?.name
+          ? "Username taken."
+          : "That link is already saved.",
       });
+    const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+    res.status(status).json({
+      error:
+        err.publicMessage ||
+        (status === 500
+          ? "Library unavailable. Please retry."
+          : "Invalid or oversized request."),
+    });
   });
   return app;
 }
