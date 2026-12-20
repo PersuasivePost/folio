@@ -1,5 +1,7 @@
+import { reviewing, reviewApi } from "./reviewer.js";
 import { useState, useEffect } from "react";
 export async function api(path, method = "GET", body) {
+  if (reviewing) return reviewApi(path, method, body);
   const response = await fetch("/api/" + path, {
     method,
     headers: { "X-Folio": "1", "Content-Type": "application/json" },
@@ -13,11 +15,11 @@ export async function api(path, method = "GET", body) {
   return data;
 }
 export function usePreference(key, initial) {
-  const [value, set] = useState(
-    () => localStorage.getItem("folio-" + key) || initial,
+  const [value, set] = useState(() =>
+    reviewing ? initial : localStorage.getItem("folio-" + key) || initial,
   );
   useEffect(() => {
-    localStorage.setItem("folio-" + key, value);
+    if (!reviewing) localStorage.setItem("folio-" + key, value);
   }, [key, value]);
   return [value, set];
 }

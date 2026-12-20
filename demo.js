@@ -53,6 +53,34 @@ try {
   await click("Register");
   await button("Add first link").waitFor();
   assert.equal(await p.locator("article").count(), 0);
+  const calls = [];
+  p.context().on("request", (req) => {
+    if (req.url().includes("/api/") && req.frame().page() !== p)
+      calls.push(req.url());
+  });
+  const popup = p.waitForEvent("popup");
+  await p.getByRole("link", { name: /Open interactive demo/ }).click();
+  const review = await popup;
+  review.setDefaultTimeout(6000);
+  await review.getByRole("button", { name: "All 9" }).waitFor();
+  await review.screenshot({ path: "review.png" });
+  await review
+    .getByRole("button", { name: /^Delete / })
+    .first()
+    .click();
+  await review.getByRole("button", { name: "Remove link" }).click();
+  await review.getByRole("button", { name: "All 8" }).waitFor();
+  await review.getByText("Reset demo").click();
+  await review.getByRole("button", { name: "All 9" }).waitFor();
+  await review.route("**/standalone/", (route) =>
+    route.fulfill({ path: "docs/index.html", contentType: "text/html" }),
+  );
+  await review.goto(new URL("/standalone/", p.url()).href);
+  await review.getByRole("button", { name: "All 9" }).waitFor();
+  await review.close();
+  assert.deepEqual(calls, []);
+  await p.reload();
+  await button("Add first link").waitFor();
   await click("Backup and import");
   await label("Import JSON").setInputFiles({
     name: "links.json",

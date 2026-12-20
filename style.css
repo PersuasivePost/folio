@@ -607,3 +607,26 @@ aside,
     padding: 1rem;
   }
 }
+.reviewbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 1rem;
+  margin: 0.6rem 0;
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 1rem;
+  font-size: 0.94rem;
+}
+.reviewbar a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  padding: 0.4rem;
+}
+.reviewbar button {
+  padding: 0.4rem 0.8rem;
+}

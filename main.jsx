@@ -1,3 +1,4 @@
+import { reviewing, standalone } from "./reviewer.js";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -128,9 +129,11 @@ function LibraryView({ user, setUser, openSettings, view, setView }) {
           <Icon name="Display settings" onClick={openSettings}>
             <Settings2 />
           </Icon>
-          <Icon name="Sign out" onClick={() => open("Sign out")}>
-            <LogOut />
-          </Icon>
+          {!reviewing && (
+            <Icon name="Sign out" onClick={() => open("Sign out")}>
+              <LogOut />
+            </Icon>
+          )}
           <button
             id="new"
             className="primary"
@@ -530,6 +533,22 @@ function App() {
       <a className="skip" href="#content">
         Skip to content
       </a>
+      {reviewing ? (
+        <aside className="reviewbar">
+          <strong>Reviewer demo</strong>
+          <span>Changes stay in this tab until you refresh.</span>
+          <button onClick={() => location.reload()}>Reset demo</button>
+          {!standalone && <a href="/">Back to Folio</a>}
+        </aside>
+      ) : (
+        <aside className="reviewbar">
+          <strong>for reviewers</strong>
+          <a href="?review" target="_blank" rel="noopener">
+            Open interactive demo ↗
+          </a>
+          <span>9 links · No sign-in needed</span>
+        </aside>
+      )}
       {user === undefined ? (
         <p>Loading…</p>
       ) : user ? (

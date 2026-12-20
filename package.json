@@ -7,7 +7,8 @@
     "start": "node server.js",
     "test": "node --test api.test.js",
     "demo": "node demo.js",
-    "coverage": "node --experimental-test-coverage --test api.test.js"
+    "coverage": "node --experimental-test-coverage --test api.test.js",
+    "review": "npm run build && node standalone.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
